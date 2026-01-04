@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GAME HUB</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#8a2be2">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* İSİM GİRİŞ ALANI TASARIMI */
+        #user-setup {
+            background: rgba(138, 43, 226, 0.1);
+            padding: 20px;
+            margin: 20px;
+            border-radius: 15px;
+            border: 1px solid #8a2be2;
+            text-align: center;
+        }
+        #global-username {
+            padding: 10px;
+            background: #000;
+            border: 1px solid #8a2be2;
+            color: #fff;
+            font-family: 'Orbitron';
+            border-radius: 5px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .save-btn {
+            background: #8a2be2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-family: 'Orbitron';
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <button class="back-btn" onclick="closeGame()">GERİ DÖN</button>
+        <iframe id="game-frame" src=""></iframe>
+    </div>
+
+    <nav>GAME HUB</nav>
+
+    <main id="main-ui">
+        <div id="user-setup">
+            <div id="name-display" style="display:none; margin-bottom:10px; font-weight:bold; color:#00d2ff;"></div>
+            <div id="name-input-area">
+                <input type="text" id="global-username" placeholder="ADINI BELİRLE..." maxlength="12">
+                <br>
+                <button class="save-btn" onclick="saveGlobalName()">KAYDET VE BAŞLA</button>
+            </div>
+        </div>
+
+        <div class="grid"></div>
+    </main>
+
+    <footer>V1.0.0</footer>
+
+    <script>
+        const games = ['blockboom'];
+        const grid = document.querySelector('.grid');
+
+        // SAYFA AÇILDIĞINDA İSİM KONTROLÜ
+        window.onload = () => {
+            const savedName = localStorage.getItem('gamehub_username');
+            if(savedName) {
+                showName(savedName);
+            }
+        };
+
+        function saveGlobalName() {
+            const name = document.getElementById('global-username').value.trim();
+            if(name.length >= 2) {
+                localStorage.setItem('gamehub_username', name);
+                showName(name);
+            } else {
+                alert("Lütfen en az 2 karakterlik bir ad girin!");
+            }
+        }
+
+        function showName(name) {
+            document.getElementById('name-input-area').style.display = 'none';
+            const display = document.getElementById('name-display');
+            display.style.display = 'block';
+            display.innerText = "OYUNCU: " + name.toUpperCase();
+        }
+
+        games.forEach(gameDir => {
+            const gameName = gameDir.toUpperCase();
+            const slot = document.createElement('div');
+            slot.className = 'slot';
+            slot.onclick = () => {
+                if(!localStorage.getItem('gamehub_username')) {
+                    alert("Lütfen önce yukarıdan adınızı belirleyin!");
+                } else {
+                    loadGame(`GAMES/${gameDir}/index.html`);
+                }
+            };
+            slot.innerHTML = `
+                <div class="slot-image" style="background-image: url('GAMES/${gameDir}/logo.png');"></div>
+                <div class="slot-title">${gameName}</div>
+            `;
+            grid.appendChild(slot);
+        });
+
+        function loadGame(url) {
+            document.getElementById('game-frame').src = url;
+            document.getElementById('game-container').style.display = 'block';
+            document.getElementById('main-ui').style.display = 'none';
+        }
+
+        function closeGame() {
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('main-ui').style.display = 'flex';
+            document.getElementById('game-frame').src = ""; 
+        }   
+    </script>
+</body>
+</html>
