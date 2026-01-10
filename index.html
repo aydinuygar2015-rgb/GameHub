@@ -2,125 +2,163 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GAME HUB</title>
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#8a2be2">
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
     <style>
-        /* İSİM GİRİŞ ALANI TASARIMI */
-        #user-setup {
-            background: rgba(138, 43, 226, 0.1);
-            padding: 20px;
-            margin: 20px;
-            border-radius: 15px;
-            border: 1px solid #8a2be2;
-            text-align: center;
+        body { margin: 0; background: #020205; color: white; font-family: 'Orbitron', sans-serif; }
+        
+        /* GİRİŞ EKRANI */
+        #auth-screen { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; z-index: 2000; }
+        .auth-box { background: rgba(138, 43, 226, 0.1); padding: 30px; border-radius: 15px; border: 1px solid #8a2be2; text-align: center; width: 300px; }
+        .auth-input { width: 100%; padding: 10px; background: #000; border: 1px solid #8a2be2; color: #fff; margin-bottom: 10px; text-align: center; font-family: 'Orbitron'; }
+        .auth-btn { width: 100%; background: #8a2be2; color: white; border: none; padding: 10px; cursor: pointer; font-family: 'Orbitron'; }
+
+        /* NAVİGASYON */
+        nav { padding: 20px; text-align: center; font-size: 24px; color: #8a2be2; border-bottom: 1px solid #2a104a; box-shadow: 0 0 20px rgba(138,43,226,0.3); }
+
+        /* OYUN KUTUCUKLARI (SLOTLAR) */
+        .grid { 
+            display: flex; 
+            flex-wrap: wrap; 
+            justify-content: center; 
+            gap: 25px; 
+            padding: 50px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
         }
-        #global-username {
-            padding: 10px;
-            background: #000;
-            border: 1px solid #8a2be2;
-            color: #fff;
-            font-family: 'Orbitron';
-            border-radius: 5px;
-            text-align: center;
-            margin-bottom: 10px;
+
+        .slot { 
+            width: 280px; /* Kutu genişliğini sabitledik, ekranı kaplamaz */
+            background: #0a0a0f; 
+            border: 2px solid #8a2be2; 
+            border-radius: 15px; 
+            overflow: hidden; 
+            cursor: pointer; 
+            transition: 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.8);
         }
-        .save-btn {
-            background: #8a2be2;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            font-family: 'Orbitron';
-            border-radius: 5px;
-            cursor: pointer;
+
+        .slot:hover { 
+            transform: translateY(-10px); 
+            box-shadow: 0 0 25px rgba(138, 43, 226, 0.6);
+            border-color: #00ff88;
         }
+
+        .slot-image { 
+            width: 100%; 
+            height: 160px; 
+            background-size: cover; 
+            background-position: center; 
+            border-bottom: 2px solid #8a2be2;
+            background-color: #1a1a2e; /* Resim yoksa boş görünmesin */
+        }
+
+        .slot-title { 
+            padding: 15px; 
+            text-align: center; 
+            font-size: 16px; 
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* OYUN PENCERESİ */
+        #game-container { display: none; position: fixed; inset: 0; z-index: 1000; background: #000; }
+        .back-btn { position: absolute; top: 15px; left: 15px; z-index: 1100; padding: 8px 15px; background: #ff4d4d; color: white; border: none; cursor: pointer; font-family: 'Orbitron'; }
     </style>
 </head>
 <body>
 
+    <div id="auth-screen">
+        <div class="auth-box">
+            <h2 style="color:#8a2be2;">GAME HUB</h2>
+            <input type="text" id="auth-user" class="auth-input" placeholder="KULLANICI">
+            <input type="password" id="auth-pass" class="auth-input" placeholder="ŞİFRE">
+            <button class="auth-btn" id="login-btn">BAĞLAN</button>
+            <p id="auth-msg" style="color:red; font-size:10px;"></p>
+        </div>
+    </div>
+
     <div id="game-container">
         <button class="back-btn" onclick="closeGame()">GERİ DÖN</button>
-        <iframe id="game-frame" src=""></iframe>
+        <iframe id="game-frame" src="" style="width:100%; height:100%; border:none;"></iframe>
     </div>
 
     <nav>GAME HUB</nav>
 
-    <main id="main-ui">
-        <div id="user-setup">
-            <div id="name-display" style="display:none; margin-bottom:10px; font-weight:bold; color:#00d2ff;"></div>
-            <div id="name-input-area">
-                <input type="text" id="global-username" placeholder="ADINI BELİRLE..." maxlength="12">
-                <br>
-                <button class="save-btn" onclick="saveGlobalName()">KAYDET VE BAŞLA</button>
+    <main>
+        <div class="grid" id="game-grid">
             </div>
-        </div>
-
-        <div class="grid"></div>
     </main>
 
-    <footer>V1.0.0</footer>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
-    <script>
-        const games = ['blockboom'];
-        const grid = document.querySelector('.grid');
+        const firebaseConfig = {
+            apiKey: "AIzaSyCeDdBGLPVmYY3fd9huiumKpqf4hGM_-xM",
+            authDomain: "account-gamehub.firebaseapp.com",
+            projectId: "account-gamehub",
+            storageBucket: "account-gamehub.firebasestorage.app",
+            messagingSenderId: "548451034820",
+            appId: "1:548451034820:web:86559f7f6d0431d10ccb91"
+        };
 
-        // SAYFA AÇILDIĞINDA İSİM KONTROLÜ
-        window.onload = () => {
-            const savedName = localStorage.getItem('gamehub_username');
-            if(savedName) {
-                showName(savedName);
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Giriş Mantığı
+        document.getElementById('login-btn').onclick = async () => {
+            const user = document.getElementById('auth-user').value.trim().toLowerCase();
+            const pass = document.getElementById('auth-pass').value;
+            if(!user || !pass) return;
+
+            const userRef = ref(db, 'users/' + user);
+            const snap = await get(userRef);
+
+            if(snap.exists()){
+                if(snap.val().password === pass) { girisYap(user); }
+                else { document.getElementById('auth-msg').innerText = "ŞİFRE YANLIŞ!"; }
+            } else {
+                await set(userRef, { password: pass });
+                girisYap(user);
             }
         };
 
-        function saveGlobalName() {
-            const name = document.getElementById('global-username').value.trim();
-            if(name.length >= 2) {
-                localStorage.setItem('gamehub_username', name);
-                showName(name);
-            } else {
-                alert("Lütfen en az 2 karakterlik bir ad girin!");
-            }
+        function girisYap(user) {
+            localStorage.setItem('gamehub_user', user);
+            document.getElementById('auth-screen').style.display = 'none';
+            renderGames();
         }
 
-        function showName(name) {
-            document.getElementById('name-input-area').style.display = 'none';
-            const display = document.getElementById('name-display');
-            display.style.display = 'block';
-            display.innerText = "OYUNCU: " + name.toUpperCase();
+        function renderGames() {
+            const games = ['blockboom']; // Buraya oyun klasör adını yaz
+            const grid = document.getElementById('game-grid');
+            grid.innerHTML = "";
+
+            games.forEach(g => {
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                slot.onclick = () => {
+                    document.getElementById('game-frame').src = `GAMES/${g}/index.html`;
+                    document.getElementById('game-container').style.display = 'block';
+                };
+                
+                // RESİM BURADA ÇEKİLİYOR
+                slot.innerHTML = `
+                    <div class="slot-image" style="background-image: url('GAMES/${g}/logo.png')"></div>
+                    <div class="slot-title">${g.toUpperCase()}</div>
+                `;
+                grid.appendChild(slot);
+            });
         }
 
-        games.forEach(gameDir => {
-            const gameName = gameDir.toUpperCase();
-            const slot = document.createElement('div');
-            slot.className = 'slot';
-            slot.onclick = () => {
-                if(!localStorage.getItem('gamehub_username')) {
-                    alert("Lütfen önce yukarıdan adınızı belirleyin!");
-                } else {
-                    loadGame(`GAMES/${gameDir}/index.html`);
-                }
-            };
-            slot.innerHTML = `
-                <div class="slot-image" style="background-image: url('GAMES/${gameDir}/logo.png');"></div>
-                <div class="slot-title">${gameName}</div>
-            `;
-            grid.appendChild(slot);
-        });
-
-        function loadGame(url) {
-            document.getElementById('game-frame').src = url;
-            document.getElementById('game-container').style.display = 'block';
-            document.getElementById('main-ui').style.display = 'none';
-        }
-
-        function closeGame() {
+        window.closeGame = () => {
             document.getElementById('game-container').style.display = 'none';
-            document.getElementById('main-ui').style.display = 'flex';
-            document.getElementById('game-frame').src = ""; 
-        }   
+            document.getElementById('game-frame').src = "";
+        };
+
+        if(localStorage.getItem('gamehub_user')) girisYap(localStorage.getItem('gamehub_user'));
     </script>
 </body>
 </html>

@@ -6,7 +6,7 @@
     <title>BLOCKBOOM - ULTIMATE VS</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
     <style>
-        :root { --bg: #000814; --cell: 42px; --blue: #00d2ff; --red: #ff4d4d; --gold: #ffd700; }
+        :root { --bg: #000814; --cell: 42px; --blue: #00d2ff; --red: #ff4d4d; --gold: #ffd700; --purple: #8a2be2; }
         body { margin: 0; background: var(--bg); color: white; font-family: 'Orbitron', sans-serif; overflow: hidden; display: flex; flex-direction: column; align-items: center; touch-action: none; }
         
         .overlay { position: fixed; inset: 0; background: radial-gradient(circle, #002266 0%, #000 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; text-align: center; }
@@ -15,32 +15,45 @@
         .btn { padding: 15px 40px; border: 2px solid white; background: transparent; color: white; font-family: 'Orbitron'; cursor: pointer; border-radius: 8px; font-weight: 700; margin: 10px; transition: 0.3s; width: 250px; }
         .btn:hover { background: white; color: black; box-shadow: 0 0 20px white; }
         
-        /* ÜST PANEL */
+        /* ÜST PANEL & KRAL TACI */
         #vs-header { position: fixed; top: 0; width: 100%; display: none; flex-direction: column; align-items: center; background: rgba(0,0,0,0.9); border-bottom: 2px solid #333; z-index: 999; padding: 10px 0; }
-        #match-timer { font-size: 1.8rem; color: var(--gold); text-shadow: 0 0 10px var(--gold); margin-bottom: 5px; }
+        .crown { font-size: 2rem; filter: drop-shadow(0 0 10px var(--gold)); margin-bottom: 5px; }
+        #match-timer { font-size: 1.8rem; color: var(--gold); text-shadow: 0 0 10px var(--gold); }
+        
+        /* AYARLAR BUTONU */
+        #settings-btn { position: fixed; top: 15px; right: 15px; z-index: 1100; background: rgba(138, 43, 226, 0.3); border: 1px solid var(--purple); color: white; padding: 10px; cursor: pointer; border-radius: 5px; font-family: 'Orbitron'; font-size: 12px; }
+        
+        /* AYARLAR PANELİ */
+        #settings-panel { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(10, 10, 15, 0.98); border: 2px solid var(--purple); padding: 30px; border-radius: 15px; z-index: 3000; width: 260px; text-align: center; box-shadow: 0 0 30px var(--purple); }
+        .setting-item { margin: 20px 0; color: white; font-size: 12px; }
+        input[type=range] { width: 100%; accent-color: var(--purple); cursor: pointer; }
+
         .score-container { display: flex; justify-content: space-between; width: 90%; max-width: 500px; font-size: 1.1rem; }
         
-        #game-ui { display: none; flex-direction: column; align-items: center; padding-top: 130px; width: 100%; }
+        #game-ui { display: none; flex-direction: column; align-items: center; padding-top: 140px; width: 100%; }
         .grid { display: grid; grid-template-columns: repeat(8, var(--cell)); gap: 2px; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 15px; border: 2px solid #333; position: relative; }
         .cell { width: var(--cell); height: var(--cell); background: rgba(255,255,255,0.05); border-radius: 5px; transition: all 0.2s; }
         .cell.filled { box-shadow: inset 0 0 10px rgba(255,255,255,0.3); }
         .cell.exploding { transform: scale(0); opacity: 0; transition: 0.4s; }
 
-        /* ANİMASYONLAR */
-        #countdown { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10rem; color: var(--gold); z-index: 3000; display: none; text-shadow: 0 0 50px var(--gold); animation: pulse 1s infinite; }
-        @keyframes pulse { 0% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.2); } 100% { transform: translate(-50%, -50%) scale(1); } }
-        
-        .score-anim { animation: scorePop 2s forwards; font-size: 4rem; color: var(--blue); position: absolute; }
-        @keyframes scorePop { 0% { transform: scale(0.5); opacity: 0; } 50% { transform: scale(1.2); opacity: 1; } 100% { transform: translateY(-100px); opacity: 0; } }
-
         .dock { margin-top: 30px; display: flex; gap: 15px; min-height: 130px; align-items: center; }
-        .piece { display: grid; position: relative; cursor: grab; touch-action: none; }
+        .piece { display: grid; position: relative; cursor: grab; touch-action: none; transition: transform 0.1s; }
         .block-unit { width: var(--cell); height: var(--cell); border-radius: 5px; pointer-events: none; }
     </style>
 </head>
 <body>
 
-    <div id="countdown">3</div>
+    <button id="settings-btn" onclick="toggleSettings()">⚙️ AYARLAR</button>
+
+    <div id="settings-panel">
+        <h3 style="color: var(--purple); margin-top:0;">AYARLAR</h3>
+        <div class="setting-item">
+            <label>SÜRÜKLEME HIZI (SENS)</label><br><br>
+            <input type="range" id="sens-slider" min="50" max="200" value="100">
+            <p id="sens-val">1.0x</p>
+        </div>
+        <button class="btn" style="width: 100%; padding: 10px;" onclick="toggleSettings()">KAPAT</button>
+    </div>
 
     <div id="splash" class="overlay">
         <h1 style="font-size: 3.5rem; color: var(--blue); margin-bottom: 10px; letter-spacing: 5px;">BLOCKBOOM</h1>
@@ -49,23 +62,16 @@
         <button id="vs-btn" class="btn" style="border-color: var(--red); color: var(--red);" onclick="startMatchmaking()">VERSUS (60s)</button>
     </div>
 
-    <div id="game-over-screen" class="overlay">
-        <h1 id="result-title" style="font-size: 3rem; color: var(--red);">OYUN BİTTİ</h1>
-        <div id="score-pop" class="score-anim" style="display:none;">0</div>
-        <p id="result-desc" style="font-size: 1.5rem; margin-top: 80px;">SKORUN: <span id="final-score">0</span></p>
-        <button class="btn" onclick="location.reload()">TEKRAR DENE</button>
-    </div>
-
-    <div id="vs-header">
-        <div id="match-timer">60</div>
-        <div class="score-container">
-            <div style="color: var(--blue)"><span id="my-name-tag">SEN</span>: <span id="my-score-display">0</span></div>
-            <div id="opp-ui" style="color: var(--red); visibility: hidden;"><span id="opp-name-tag">RAKİP</span>: <span id="opp-score-display">0</span></div>
-        </div>
-    </div>
-
     <div id="game-ui">
-        <div class="grid" id="board"></div>
+        <div id="vs-header" style="display: flex;">
+            <div class="crown">👑</div>
+            <div id="match-timer">60</div>
+            <div class="score-container">
+                <div style="color: var(--blue)"><span id="my-name-tag">SEN</span>: <span id="my-score-display">0</span></div>
+                <div id="opp-ui" style="color: var(--red); visibility: hidden;"><span id="opp-name-tag">RAKİP</span>: <span id="opp-score-display">0</span></div>
+            </div>
+        </div>
+        <div class="grid" id="board" style="margin-top: 20px;"></div>
         <div id="dock" class="dock"></div>
     </div>
 
@@ -73,6 +79,18 @@
     <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-database-compat.js"></script>
 
     <script>
+        // SENSITIVITY AYARI
+        let dragSens = 1.0;
+        function toggleSettings() {
+            const p = document.getElementById('settings-panel');
+            p.style.display = p.style.display === 'block' ? 'none' : 'block';
+        }
+        document.getElementById('sens-slider').oninput = function() {
+            dragSens = this.value / 100;
+            document.getElementById('sens-val').innerText = dragSens.toFixed(1) + "x";
+        };
+
+        // Mevcut Firebase Ayarların
         const firebaseConfig = {
             apiKey: "AIzaSyBbIsTfTaASWIh7qfjzpLOy0D1g8Gw_qbY",
             authDomain: "blockboom-online.firebaseapp.com",
@@ -103,72 +121,18 @@
             isVersus = true; isWaiting = true;
             document.getElementById('vs-btn').style.display = 'none';
             document.getElementById('status').innerText = "RAKİP ARANIYOR...";
-            startGame(); // Antrenman başlasın
-
-            const heartbeat = () => { 
-                if(isVersus) db.ref('games/'+gameId+'/'+myId).set({
-                    score: myScore, name: myName, lastSeen: Date.now(), out: !canAnyPieceFit() 
-                }); 
-            };
+            startGame();
+            const heartbeat = () => { if(isVersus) db.ref('games/'+gameId+'/'+myId).set({ score: myScore, name: myName, lastSeen: Date.now(), out: !canAnyPieceFit() }); };
             setInterval(heartbeat, 1000);
             db.ref('games/'+gameId+'/'+myId).onDisconnect().remove();
-
             db.ref('games/'+gameId).on('value', (snap) => {
                 const players = snap.val();
                 if (players) {
                     const now = Date.now();
                     const activeOpponents = Object.keys(players).filter(id => id !== myId && (now - players[id].lastSeen < 4000));
-
-                    if (activeOpponents.length >= 1) {
-                        if (isWaiting) { isWaiting = false; startCountdown(); }
-                        const opp = players[activeOpponents[0]];
-                        oppScore = opp.score;
-                        document.getElementById('opp-ui').style.visibility = 'visible';
-                        document.getElementById('opp-name-tag').innerText = opp.name.toUpperCase();
-                        document.getElementById('opp-score-display').innerText = oppScore;
-                        
-                        // Rakibin alanı bittiyse sen kazan
-                        if(opp.out && gameActive) endGame("RAKİBİN ALANI BİTTİ! KAZANDIN!");
-                    }
+                    if (activeOpponents.length >= 1 && isWaiting) { isWaiting = false; resetForMatch(); }
                 }
             });
-        }
-
-        function startCountdown() {
-            const el = document.getElementById('countdown');
-            el.style.display = 'block';
-            let c = 3; el.innerText = c;
-            const int = setInterval(() => {
-                c--;
-                if(c>0) el.innerText = c;
-                else { clearInterval(int); el.style.display = 'none'; resetForMatch(); }
-            }, 1000);
-        }
-
-        function resetForMatch() {
-            myScore = 0; timeLeft = 60; updateScoreUI(); initBoard(); spawn();
-            matchInterval = setInterval(() => {
-                timeLeft--;
-                document.getElementById('match-timer').innerText = timeLeft;
-                if(timeLeft <= 0) endGame();
-            }, 1000);
-        }
-
-        function endGame(customMsg) {
-            clearInterval(matchInterval);
-            gameActive = false;
-            let title = customMsg || "SÜRE BİTTİ!";
-            if(!customMsg && isVersus) {
-                if(myScore > oppScore) title = "KAZANDIN! 🏆";
-                else if(myScore < oppScore) title = "KAYBETTİN! 💀";
-                else title = "BERABERE! 🤝";
-            }
-            
-            document.getElementById('result-title').innerText = title;
-            document.getElementById('final-score').innerText = myScore;
-            document.getElementById('score-pop').innerText = myScore;
-            document.getElementById('score-pop').style.display = 'block';
-            document.getElementById('game-over-screen').style.display = 'flex';
         }
 
         function startGame() {
@@ -177,10 +141,51 @@
             document.getElementById('game-ui').style.display = 'flex';
             document.getElementById('vs-header').style.display = 'flex';
             document.getElementById('my-name-tag').innerText = myName.toUpperCase();
-            if(!isVersus) document.getElementById('match-timer').style.display = 'none';
+            if(!isVersus) { document.getElementById('match-timer').style.display = 'none'; document.querySelector('.crown').style.display = 'none'; }
             initBoard(); spawn();
         }
 
+        // BLOK KOYMA DÜZELTİLDİ VE SENS EKLENDİ
+        function setupDrag(el) {
+            el.onpointerdown = (e) => {
+                if(!gameActive) return;
+                const shape = JSON.parse(el.dataset.shape), color = el.dataset.color;
+                const rect = el.getBoundingClientRect();
+                const ox = e.clientX - rect.left, oy = e.clientY - rect.top;
+                el.style.position = 'fixed'; el.style.zIndex = '1500';
+                
+                const move = (ev) => {
+                    // Hassasiyet (Sens) burada devreye giriyor
+                    const deltaX = (ev.clientX - e.clientX) * dragSens;
+                    const deltaY = (ev.clientY - e.clientY) * dragSens;
+                    
+                    el.style.left = (rect.left + deltaX) + 'px'; 
+                    el.style.top = (rect.top + deltaY - 80) + 'px'; 
+                    
+                    const idx = getTargetIdx(parseFloat(el.style.left) + 20, parseFloat(el.style.top) + 10);
+                    gridCells.forEach(c => c.style.border = 'none');
+                    if (idx !== null && canPlace(idx, shape)) {
+                        const r0 = Math.floor(idx / 8), c0 = idx % 8;
+                        shape.forEach((row, r) => row.forEach((v, c) => { 
+                            if(v) gridCells[(r0+r)*8 + (c0+c)].style.border = '1px solid white'; 
+                        }));
+                    }
+                };
+                
+                const up = (ev) => {
+                    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
+                    const idx = getTargetIdx(parseFloat(el.style.left) + 20, parseFloat(el.style.top) + 10);
+                    if (idx !== null && canPlace(idx, shape)) {
+                        place(idx, shape, color); el.remove();
+                        if (document.getElementById('dock').children.length === 0) spawn();
+                    } else { el.style.position = 'relative'; el.style.left = '0'; el.style.top = '0'; }
+                    gridCells.forEach(c => c.style.border = 'none');
+                };
+                document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
+            };
+        }
+
+        // DİĞER FONKSİYONLAR (initBoard, place, checkLines vb.) AYNI KALIYOR...
         function initBoard() {
             const b = document.getElementById('board'); b.innerHTML = ''; gridCells = [];
             for(let i=0; i<64; i++) {
@@ -188,24 +193,10 @@
                 b.appendChild(c); gridCells.push(c);
             }
         }
-
         function spawn() {
             const d = document.getElementById('dock'); d.innerHTML = '';
             for(let i=0; i<3; i++) d.appendChild(createPiece(SHAPES[Math.floor(Math.random()*SHAPES.length)]));
-            if(!canAnyPieceFit()) endGame(isVersus ? "ALANIN BİTTİ! RAKİP KAZANDI" : "ALAN BİTTİ!");
         }
-
-        function canAnyPieceFit() {
-            const pieces = document.querySelectorAll('.piece');
-            if(pieces.length === 0) return true;
-            let canFit = false;
-            pieces.forEach(p => {
-                const shape = JSON.parse(p.dataset.shape);
-                for(let i=0; i<64; i++) { if(canPlace(i, shape)) canFit = true; }
-            });
-            return canFit;
-        }
-
         function createPiece(data) {
             const p = document.createElement('div'); p.className = 'piece';
             p.style.gridTemplateColumns = `repeat(${data.s[0].length}, var(--cell))`;
@@ -216,63 +207,23 @@
             }));
             setupDrag(p); return p;
         }
-
-        function setupDrag(el) {
-            el.onpointerdown = (e) => {
-                if(!gameActive) return;
-                const shape = JSON.parse(el.dataset.shape), color = el.dataset.color;
-                const rect = el.getBoundingClientRect();
-                const ox = e.clientX - rect.left, oy = e.clientY - rect.top;
-                el.style.position = 'fixed'; el.style.zIndex = '1500';
-                el.style.transform = 'scale(1.1)';
-                
-                const move = (ev) => {
-                    el.style.left = (ev.clientX - ox) + 'px'; el.style.top = (ev.clientY - oy - 60) + 'px';
-                    gridCells.forEach(c => c.classList.remove('hover-valid'));
-                    const idx = getTargetIdx(ev.clientX - ox + 20, ev.clientY - oy - 10);
-                    if (idx !== null && canPlace(idx, shape)) showHover(idx, shape);
-                };
-                
-                const up = (ev) => {
-                    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
-                    el.style.transform = 'scale(1)';
-                    const idx = getTargetIdx(ev.clientX - ox + 20, ev.clientY - oy - 10);
-                    if (idx !== null && canPlace(idx, shape)) {
-                        place(idx, shape, color); el.remove();
-                        if (document.getElementById('dock').children.length === 0) spawn();
-                        else if(!canAnyPieceFit()) endGame(isVersus ? "ALANIN BİTTİ! RAKİP KAZANDI" : "ALAN BİTTİ!");
-                    } else { el.style.position = 'relative'; el.style.left = '0'; el.style.top = '0'; }
-                    gridCells.forEach(c => c.classList.remove('hover-valid'));
-                };
-                document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
-            };
-        }
-
         function getTargetIdx(x, y) {
             const br = document.getElementById('board').getBoundingClientRect();
-            const col = Math.floor((x - br.left) / (44)), row = Math.floor((y - br.top) / (44));
+            const col = Math.floor((x - br.left) / 44), row = Math.floor((y - br.top) / 44);
             return (row >= 0 && row < 8 && col >= 0 && col < 8) ? row * 8 + col : null;
         }
-
         function canPlace(idx, shape) {
             const r0 = Math.floor(idx / 8), c0 = idx % 8;
             return shape.every((row, r) => row.every((v, c) => !v || (r0+r < 8 && c0+c < 8 && gridCells[(r0+r)*8 + (c0+c)].dataset.filled !== "true")));
         }
-
-        function showHover(idx, shape) {
-            const r0 = Math.floor(idx / 8), c0 = idx % 8;
-            shape.forEach((row, r) => row.forEach((v, c) => { if(v) gridCells[(r0+r)*8 + (c0+c)].classList.add('hover-valid'); }));
-        }
-
         function place(idx, shape, color) {
             const r0 = Math.floor(idx / 8), c0 = idx % 8;
             shape.forEach((row, r) => row.forEach((v, c) => { if(v) {
                 const cell = gridCells[(r0+r)*8 + (c0+c)];
                 cell.style.backgroundColor = color; cell.dataset.filled = "true"; cell.classList.add('filled');
             }}));
-            myScore += 10; updateScoreUI(); checkLines();
+            myScore += 10; document.getElementById('my-score-display').innerText = myScore; checkLines();
         }
-
         function checkLines() {
             let explode = [];
             for(let r=0; r<8; r++) {
@@ -283,21 +234,66 @@
                 let col = []; for(let r=0; r<8; r++) col.push(r*8+c);
                 if(col.every(i => gridCells[i].dataset.filled === "true")) explode.push(...col);
             }
-            if(explode.length > 0) {
-                explode.forEach(i => {
-                    gridCells[i].classList.add('exploding');
-                    setTimeout(() => {
-                        gridCells[i].style.backgroundColor = ''; gridCells[i].dataset.filled = "false";
-                        gridCells[i].classList.remove('filled', 'exploding');
-                    }, 400);
-                });
-                myScore += explode.length * 2; updateScoreUI();
-            }
-        }
+            explode.forEach(i => {
+                gridCells[i].style.backgroundColor = ''; gridCells[i].dataset.filled = "false";
+                gridCells[i].classList.remove('filled');
+            });
+            if(explode.length > 0) { myScore += explode.length * 2; document.getElementById('my-score-display').innerText = myScore; }
+        // OYUN BİTİŞ MANTIĞI (Sadece "Kaybettin" ve "Alan Bitti" odaklı)
+function endGame(customMsg) {
+    clearInterval(matchInterval);
+    gameActive = false;
+    
+    // Kazanma durumu yok, sadece skor ve alan bitti uyarısı
+    let title = "OYUN BİTTİ";
+    let resultColor = "var(--red)";
 
-        function updateScoreUI() {
-            document.getElementById('my-score-display').innerText = myScore;
-        }
+    if (isVersus) {
+        // Versus modunda olsa bile sadece bitişi ve skoru vurgula
+        title = "SÜRE DOLDU! 💀";
+    } else {
+        title = customMsg || "ALAN BİTTİ! 📦";
+    }
+    
+    // UI Güncelleme
+    const resultTitle = document.getElementById('result-title');
+    resultTitle.innerText = title;
+    resultTitle.style.color = resultColor;
+    
+    document.getElementById('final-score').innerText = myScore;
+    
+    // Skor animasyonu
+    const scorePop = document.getElementById('score-pop');
+    scorePop.innerText = "+" + myScore;
+    scorePop.style.color = "var(--gold)";
+    scorePop.style.display = 'block';
+    
+    // Menüyü göster
+    document.getElementById('game-over-screen').style.display = 'flex';
+
+    // Firebase/Portal senkronizasyonu
+    if (window.parent) {
+        window.parent.postMessage({ 
+            type: 'SAVE_REKOR', 
+            game: 'blockboom', 
+            score: myScore 
+        }, '*');
+    }
+}
+
+// Yeni blok gelme kontrolü (Alan bittiyse endGame tetikler)
+function spawn() {
+    const d = document.getElementById('dock'); 
+    d.innerHTML = '';
+    for(let i=0; i<3; i++) d.appendChild(createPiece(SHAPES[Math.floor(Math.random()*SHAPES.length)]));
+    
+    if(!canAnyPieceFit()) {
+        setTimeout(() => {
+            endGame("ALAN KALMADI! 💀");
+        }, 400);
+    }
+}
+            }
     </script>
 </body>
 </html>
